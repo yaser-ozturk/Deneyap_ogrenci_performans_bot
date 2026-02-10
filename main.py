@@ -19,15 +19,13 @@ def etkilesimi_ac(driver):
     driver.execute_script("document.body.style.pointerEvents = 'auto';")
     print("Sistem Kilidi Kaldırıldı: Manuel kontrol aktif.")
 
-def formu_doldur(ad_soyad, tc_no , ogr_ad_soyad , ogr_tc ):
+def formu_doldur(ad_soyad, tc_no , ogr_ad_soyad , ogr_tc , url):
     driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()))
     wait = WebDriverWait(driver, 20)
 
     try:
-        url = "https://forms.gle/RfCCDt27DeLi7emz9"
         driver.get(url)
 
-       
 
         ## --------------------------------------------------------------------------------------
         # 1.İLK SAYFAYI GEÇ
@@ -150,40 +148,37 @@ def formu_doldur(ad_soyad, tc_no , ogr_ad_soyad , ogr_tc ):
         
         ## --------------------------------------------------------------------------------------
         # 8.Anket Seçimleri (Radyo Düğmeleri)
-        print("Seçenekler katmanlı yöntemle zorlanıyor...")
+    
+
+        print("Anket doldurma işlemi başlatılıyor...")
 
         try:
-            # "2 İyi" metnini içeren tıklanabilir alanları bulalım
-            # Kaynak kodunuzdaki "2 İyi" metniyle tam eşleşenleri arıyoruz
-            iyi_secenekleri = driver.find_elements(By.XPATH, "//*[@data-value='2 İyi'] | //label[contains(., '2 İyi')] | //div[contains(@aria-label, '2 İyi')]")
+            wait = WebDriverWait(driver, 10)
+            xpath_query = "//*[@data-value='2 İyi'] | //label[contains(., '2 İyi')] | //div[contains(@aria-label, '2 İyi')]"
+            
+            # 1. Metod ismini düzelttik: presence_of_all_elements_located
+            iyi_secenekleri = wait.until(EC.presence_of_all_elements_located((By.XPATH, xpath_query))) 
 
-            for index, secenek3 in enumerate(iyi_secenekleri):
+            for index, secenek in enumerate(iyi_secenekleri):
                 try:
-                    # Önce elemana odaklan (Scroll)
-                    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", secenek3)
-                    time.sleep(0.2)
+                    # Elemana odaklan
+                    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", secenek)
+                    time.sleep(0.1) # Sayfanın oturması için çok kısa bir es
                     
-                    # 1. Yöntem: Elemanın kendisine JavaScript ile tıkla
-                    driver.execute_script("arguments[0].click();", secenek3)
+                    # Sadece JS ile tıkla (En garantisidir, önünde engel olsa da tıklar)
+                    driver.execute_script("arguments[0].click();", secenek)
                     
-                    # 2. Yöntem: Eğer üstteki yetmezse, elemanın kapsayıcı (parent) div'ine tıkla
-                    # (Genelde asıl tıklama olayını dinleyen budur)
-                    driver.execute_script("arguments[0].parentElement.click();", secenek3)
+                    # Opsiyonel: Tıklandığını teyit et (Kontrol Mühendisliği yaklaşımı)
+                    # Bazı sitelerde class değişir: 'selected', 'checked' vb. 
+                    # Eğer tıklama başarısız oluyorsa buraya bir check eklenebilir.
                     
-                    # 3. Yöntem: Selenium'un kendi tıklama fonksiyonu
-                    try:
-                        secenek3.click()
-                    except:
-                        pass
-
                 except Exception as inner_e:
-                    print(f"{index+1}. kriterde tıklama hatası: {inner_e}")
+                    print(f"{index+1}. satırda hata: {inner_e}")
 
-            print("İşlem tamamlandı. Lütfen sayfayı kontrol edin.")
+            print(f"Toplam {len(iyi_secenekleri)} adet seçim yapıldı.")
 
         except Exception as e:
-            print(f"Genel hata: {e}")
-
+            print(f"Sistemsel hata: {e}")
 
 
 
@@ -212,6 +207,9 @@ def formu_doldur(ad_soyad, tc_no , ogr_ad_soyad , ogr_tc ):
 if __name__ == "__main__":
 
     input("Başlamak için Enter'a basın...")
+    URL = str(input("Lütfen formun URL'sini girin (örneğin: https://forms.gle/RfCCDt27DeLi7emz9): "))
+    egitmen_adi = str(input("Lütfen eğitmenin adını girin: "))
+    egitmen_tc = str(input("Lütfen eğitmenin TC'sini girin: "))
 
     # --- Kullanımı ---
     dosya = "ogrenci_bilgi.xlsx"  # Excel dosyanın tam adı
@@ -223,7 +221,7 @@ if __name__ == "__main__":
         for kisi in sonuclar:
             print("---------------------------------------------")
             print(f"İsim: {kisi['ad_soyad']} - Kullanıcı Adı: {kisi['kullanici_adi']} ile form dolduruluyor...")
-            flag = formu_doldur("Muhammet Yaser Öztürk", "12345678901"  , str(kisi['ad_soyad']), str(kisi['kullanici_adi']))
+            flag = formu_doldur(egitmen_adi, egitmen_tc, str(kisi['ad_soyad']), str(kisi['kullanici_adi']), URL)
             if flag:
                 print(f"İsim: {kisi['ad_soyad']} - Kullanıcı Adı: {kisi['kullanici_adi']} FORMU DOLDURULDU...")
                 son_yazilanlar.append(kisi)
