@@ -1,0 +1,43 @@
+
+---
+
+## 📁 .gitignore (Excel, log, cache vs.)
+
+```gitignore
+# --------------------
+# Python
+# --------------------
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+venv/
+.venv/
+
+# --------------------
+# IDE
+# --------------------
+.vscode/
+.idea/
+*.swp
+
+# --------------------
+# Excel & Data Files
+# --------------------
+*.xlsx
+*.xls
+*.csv
+
+# --------------------
+# Output / Logs
+# --------------------
+Kayitlar/
+*.log
+*.txt
+
+# --------------------
+# OS
+# --------------------
+.DS_Store
+Thumbs.db
